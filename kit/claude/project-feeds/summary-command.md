@@ -53,6 +53,7 @@ Rules:
 - Frontmatter values are single lines, no comments. Absolute dates only (2026-10-22, not "yesterday").
 - Never drop a section; write "None" if one is empty.
 - No priority field and no ranking against other projects: the vault does that.
+- `.claude/commands/summary.md` is this command, copied in from the vault; it is not part of the project. Never list or describe it in the summary.
 
 ## Delivery
 

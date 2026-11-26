@@ -148,6 +148,8 @@ check "file feed refused"         "$(summary writing)" "a file feed, not a repo"
 check "unknown project"           "$(summary nope)" "nope: FAILED: not in"
 check "no worktrees left"         "$(git -C "$HOME/Projects/web-app" worktree list | wc -l | tr -d ' ')" "1"
 
+check "summary command ignores itself" "$(cat "$ROOT/kit/claude/project-feeds/summary-command.md")" "Never list or describe it in the summary."
+
 # ---------- cloud sessions: cloud-repos.sh ----------
 
 # shellcheck disable=SC2119

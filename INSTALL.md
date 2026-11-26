@@ -61,17 +61,17 @@ Ask whether the owner uses Obsidian. If yes, offer the review-marks section from
 
 ## 7. The first projects
 
-1. List the git repos in `<projects>` that have a GitHub remote, with their visibility (`gh repo view --json visibility -q .visibility`, run in each) and whether they have a `main` branch. Repos without `main` can't be read yet (see Limits in the README); say so and skip them.
+1. List the git repos in `<projects>` that have a remote (normally GitHub; another git remote works too, except for flow `pr`), with their visibility (`gh repo view --json visibility -q .visibility`, run in each; if `gh` can't see the repo, ask) and whether they have a `main` branch. Repos without `main` can't be read yet (see Limits in the README); say so and skip them.
 2. Ask which to register. Start small: one or two is enough to see it work, and the rest can follow later with the same steps.
-3. For each, ask how work lands there and propose a flow: **`vault`** for a public repo (the summary stays in the vault, out of the public repo), **`pr`** if the work goes through pull requests, **`main`** if commits go straight to main. Add the row to `<vault>/.claude/project-feeds/registry.tsv`, tab-separated, with a `~/` path when the clone is under the home folder: `<name>\tgit\t~/Projects/<name>\t<flow>`.
-4. For flows `main` and `pr`: show the owner that flow's rule from `kit/claude/project-feeds/repo-CLAUDE-section.md` and offer to add it to the project's `CLAUDE.md`. That is a change inside the project repo: ask first, and leave committing to the owner (their branch, their PR), unless they ask you to.
+3. For each, work out its **flow** (how its summary will land) without expecting the owner to know the word. Ask in plain terms, for example "In this repo, do you commit straight to main, or does work go through pull requests?", and use the visibility from step 1. A public repo gets **`vault`** (the summary stays in the vault, out of the public repo); pull requests get **`pr`** (each summary lands as a small PR that is merged straight away); otherwise **`main`** (the summary is pushed to main). Then tell the owner in one sentence where that project's summary will be written, and that it can be changed later in the registry. Add the row to `<vault>/.claude/project-feeds/registry.tsv`, tab-separated, with a `~/` path when the clone is under the home folder: `<name>\tgit\t~/Projects/<name>\t<flow>`.
+4. For flows `main` and `pr`, **after step 8** (so the first summary lands on a clean checkout and the local `main` is brought up to date): show the owner that flow's rule from `kit/claude/project-feeds/repo-CLAUDE-section.md`, say in one line why it matters (the project's own sessions then keep its summary current), and offer to add it to the project's `CLAUDE.md`. That is a change inside the project repo: ask first, and leave committing to the owner (their branch, their PR), unless they ask you to.
 5. A project without a repo (a claude.ai project, a practice, a writing project): add a `file` row and give the owner the text from `kit/claude/project-feeds/claude-ai-instructions.md` to paste into that project; its summary is pasted into `<vault>/.claude/project-feeds/<name>.md`.
 
 ## 8. The first summaries
 
 Say what it costs before running it: each summary is one headless Claude Code run (`claude -p`), a few minutes and a few cents to a dollar on the owner's plan. Then, for each registered git project, from `<vault>`, run `.claude/hooks/run-summary.sh <name>` with a 10-minute timeout, one at a time. Flow `main` pushes the summary to main, `pr` opens and merges a small docs PR, `vault` writes it into the vault. If a run fails, report its error line and carry on.
 
-Then run `.claude/hooks/project-feeds.sh check`. Every project should say `current`.
+Then run `.claude/hooks/project-feeds.sh check`. Every project should say `current`. Now do step 7.4: offer the summary rule for each `main` and `pr` project.
 
 Ask where the projects rank against each other, and fill the Active Focus table with them, top first. Put them in `TODO.md`'s Projects list in the same order, and ask for one or two time rules (offer the examples). Record the ranking as the first line in `DECISIONS.md`.
 
