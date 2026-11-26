@@ -124,6 +124,11 @@ read_git() {      # read_git REPO FETCHSTATUS FLOW
   if ! git -C "$repo" rev-parse --verify -q "$REF" >/dev/null; then
     fresh="no $REF in $repo$note"; return
   fi
+  # local commits not on GitHub yet, for every flow (the vault flow returns early below)
+  if git -C "$repo" rev-parse --verify -q main >/dev/null; then
+    unpushed=$(git -C "$repo" rev-list --count "$REF..main")
+    [ "$unpushed" -gt 0 ] && note="$note; $unpushed local commit(s) on main not pushed"
+  fi
   if [ "${3:-}" = vault ]; then   # public repo: the summary lives in the vault, keyed to its commit
     vfile="$FEEDS/$name.md"
     if [ ! -f "$vfile" ]; then
@@ -156,10 +161,6 @@ read_git() {      # read_git REPO FETCHSTATUS FLOW
     fi
   else
     fresh="MISSING: no $SUMMARY_PATH on GitHub (run /refresh $name)"
-  fi
-  if git -C "$repo" rev-parse --verify -q main >/dev/null; then
-    unpushed=$(git -C "$repo" rev-list --count "$REF..main")
-    [ "$unpushed" -gt 0 ] && note="$note; $unpushed local commit(s) on main not pushed"
   fi
   fresh="$fresh$note"
 }

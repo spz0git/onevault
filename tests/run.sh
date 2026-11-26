@@ -62,6 +62,10 @@ out=$(feeds check web-app)
 check "unpushed work"             "$out" "1 local commit(s) on main not pushed"
 check "local commits don't count" "$out" "web-app: current"
 git -C "$HOME/Projects/web-app" reset -q --hard origin/main
+commit_file "$HOME/Projects/open-sim" src/local.txt "wip" "Local only"
+out=$(feeds check open-sim)
+check "unpushed work, vault flow" "$out" "1 local commit(s) on main not pushed"
+git -C "$HOME/Projects/open-sim" reset -q --hard origin/main
 
 mv "$T/origin/web-app.git" "$T/origin/away.git"
 out=$(feeds check web-app)
