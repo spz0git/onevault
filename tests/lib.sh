@@ -78,8 +78,10 @@ stubs() {         # a fake `claude` and `gh` for run-summary.sh, in $T/bin
   cat > "$T/bin/claude" <<'EOF'
 #!/usr/bin/env bash
 # Fake headless Claude: writes $STUB_SUMMARY as docs/PROJECT-SUMMARY.md, stamped like /summary would
-# (STUB_SUMMARY=keep leaves the existing summary as it is).
+# (STUB_SUMMARY=keep leaves the existing summary as it is). Logs what it saw to $STUB_LOG.
 [ -n "${STUB_SUMMARY:-}" ] || { echo "no STUB_SUMMARY"; exit 1; }
+{ [ -e .claude/commands/summary.md ] && echo "command file: yes" || echo "command file: no"
+  printf 'prompt: %s\n' "$2"; } > "$STUB_LOG"
 [ "$STUB_SUMMARY" = keep ] && { echo "summary already current"; exit 0; }
 mkdir -p docs
 sed -e "s/^commit: .*/commit: $(git rev-parse --short HEAD)/" -e "s/^updated: .*/updated: $(date +%Y-%m-%d)/" \
@@ -96,7 +98,7 @@ case "$1 $2" in
 esac
 EOF
   chmod +x "$T/bin/claude" "$T/bin/gh"
-  export CLAUDE_BIN="$T/bin/claude" GH_BIN="$T/bin/gh"
+  export CLAUDE_BIN="$T/bin/claude" GH_BIN="$T/bin/gh" STUB_LOG="$T/claude.log"
 }
 
 feeds()   { "$SH" "$VAULT/.claude/hooks/project-feeds.sh" "$@" 2>&1; }

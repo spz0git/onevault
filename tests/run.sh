@@ -121,6 +121,7 @@ check "main: delivered"           "$out" "web-app: OK"
 check "main: pushed"              "$out" "pushed to main"
 check "main: on GitHub"           "$(on_github web-app docs/PROJECT-SUMMARY.md)" "stage: v0.5 on staging"
 check "main: command installed"   "$(on_github web-app .claude/commands/summary.md)" "Write \`docs/PROJECT-SUMMARY.md\`"
+check "main: runs /summary"       "$(cat "$STUB_LOG")" "prompt: /summary write-only"
 check "main: checkout untouched"  "$(cat "$HOME/Projects/web-app/src/app.txt")" "work in progress"
 check "main: now current"         "$(feeds check web-app)" "web-app: current"
 out=$(STUB_SUMMARY=keep summary web-app)
@@ -134,6 +135,12 @@ check "pr: now current"           "$(feeds check data-tool)" "data-tool: current
 
 out=$(STUB_SUMMARY="$EX/open-sim.md" summary open-sim)
 check "vault: copied back"        "$out" "written to .claude/project-feeds/open-sim.md"
+# The vault's command must not appear in the repo Claude reads, or the summary lists it as a repo file.
+log=$(cat "$STUB_LOG")
+check "vault: no command file"    "$log" "command file: no"
+check "vault: command inline"     "$log" "Write \`docs/PROJECT-SUMMARY.md\` for this repository"
+check "vault: write-only passed"  "$log" "Arguments: write-only"
+check_not "vault: no frontmatter" "$log" "argument-hint:"
 check "vault: nothing in repo"    "$(on_github open-sim docs/PROJECT-SUMMARY.md || echo none)" "none"
 check "vault: now current"        "$(feeds check open-sim)" "open-sim: current: summary (vault copy)"
 out=$(STUB_SUMMARY="$EX/open-sim.md" summary open-sim)

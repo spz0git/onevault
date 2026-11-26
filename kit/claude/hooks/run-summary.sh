@@ -5,9 +5,11 @@
 #
 # 1. Fetches the repo and checks out GitHub's main in a temporary worktree (your own
 #    checkout, branch and uncommitted work are never touched).
-# 2. Copies the vault's summary command into the worktree as .claude/commands/summary.md.
-# 3. Runs `claude -p "/summary write-only"` there. That Claude may read anything in the repo
-#    but may only write docs/PROJECT-SUMMARY.md.
+# 2. Copies the vault's summary command into the worktree as .claude/commands/summary.md
+#    and runs `claude -p "/summary write-only"` there. Flow "vault" puts no command file in
+#    the repo; the command text is the prompt instead, so the summary can't list the file
+#    as part of the repo.
+# 3. That Claude may read anything in the repo but may only write docs/PROJECT-SUMMARY.md.
 # 4. Checks the result against the template, commits the summary and the command, and
 #    delivers it the repo's way: flow "main" pushes to main, flow "pr" opens and merges a PR.
 #    Flow "vault" (a public repo) commits nothing there: the previous summary is copied in
@@ -54,17 +56,24 @@ rmdir "$wt"
 git -C "$repo" worktree add --quiet --detach "$wt" origin/main || fail "could not create a worktree on origin/main"
 base=$(git -C "$wt" rev-parse --short HEAD)
 
-mkdir -p "$wt/.claude/commands" "$wt/docs"
-cp "$COMMAND" "$wt/.claude/commands/summary.md"
+mkdir -p "$wt/docs"
 if [ "$flow" = vault ]; then
   rm -f "$wt/$SUMMARY_PATH"
   [ -f "$VAULT_COPY" ] && cp "$VAULT_COPY" "$wt/$SUMMARY_PATH"
+  # The command body without its frontmatter, with the arguments as a slash command passes them.
+  prompt="$(awk 'NR == 1 && $0 == "---" { fm = 1; next } fm && $0 == "---" { fm = 0; next } !fm' "$COMMAND")
+
+Arguments: write-only"
+else
+  mkdir -p "$wt/.claude/commands"
+  cp "$COMMAND" "$wt/.claude/commands/summary.md"
+  prompt="/summary write-only"
 fi
 before=$(cat "$wt/$SUMMARY_PATH" 2>/dev/null)
 
 # ---------- Claude writes the summary ----------
 echo "$name: writing the summary from origin/main ($base)..."
-reply=$(cd "$wt" && env -u CLAUDECODE "$CLAUDE_BIN" -p "/summary write-only" \
+reply=$(cd "$wt" && env -u CLAUDECODE "$CLAUDE_BIN" -p "$prompt" \
   --allowedTools "Read" "Grep" "Glob" "Edit(./$SUMMARY_PATH)" \
                  "Bash(git log *)" "Bash(git show *)" "Bash(git diff *)" "Bash(git rev-parse *)" \
                  "Bash(gh pr list *)" "Bash(gh pr view *)" "Bash(gh run list *)" "Bash(gh run view *)" 2>&1) || fail "claude -p exited with an error: $reply"
