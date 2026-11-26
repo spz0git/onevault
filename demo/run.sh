@@ -21,6 +21,20 @@ project open-sim vault "$EX/open-sim.md"    # public repo: its summary stays in 
 file_feed writing "$EX/writing.md" "$TODAY" # a claude.ai project, summary pasted in
 land data-tool                              # changes after its summary: shows as STALE
 
+# the vault's own plan: this week is current, but data-tool's Active Focus row predates its summary
+sed -i.bak "s/^## This week.*/## This week (from $TODAY)/" "$VAULT/TODO.md" && rm -f "$VAULT/TODO.md.bak"
+cat > "$VAULT/CLAUDE.md" <<EOF
+# Demo vault
+
+## Active Focus
+
+| Item | Status |
+|------|--------|
+| Web App | Onboarding next, pilot from 2026-02-01; checked $TODAY |
+| Data Tool | Phase 2 in review, 2026-01-05 |
+| Open Sim | Paused until the web app's pilot starts |
+EOF
+
 cat >> "$VAULT/DECISIONS.md" <<'EOF'
 - 2026-01-05 · open-sim · paused until the web app's pilot is running · one project at a time until the pilot starts · TODO.md
 - 2026-01-12 · data-tool, ranking · data-tool before web-app until the beta ships · the beta has a date, web-app doesn't · TODO.md

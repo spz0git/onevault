@@ -73,7 +73,7 @@ Say what it costs before running it: each summary is one headless Claude Code ru
 
 Then run `.claude/hooks/project-feeds.sh check`. Every project should say `current`. Now do step 7.4: offer the summary rule for each `main` and `pr` project.
 
-Ask where the projects rank against each other, and fill the Active Focus table with them, top first. Put them in `TODO.md`'s Projects list in the same order, and ask for one or two time rules (offer the examples). Record the ranking as the first line in `DECISIONS.md`.
+Ask where the projects rank against each other, and fill the Active Focus table with them, top first. Put them in `TODO.md`'s Projects list in the same order, and ask for one or two time rules (offer the examples). Then propose the first week's plan from the ranking and, once the owner agrees, write it under "This week (from <today>)"; an undated week shows as STALE at every session start. Record the ranking as the first line in `DECISIONS.md`.
 
 ## 9. Finish
 

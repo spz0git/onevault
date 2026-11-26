@@ -7,6 +7,8 @@
 #   full    whole summaries (the SessionStart hook: short summaries, so all of them fit)
 #   check   one line per project: freshness, unpushed work, format problems
 #   table   one Markdown table, a row per project from its frontmatter (status, not ranking)
+#   full, digest and check also check the vault's own plan: a "This week" in TODO.md older than
+#   ONEVAULT_PLAN_DAYS (7), and Active Focus rows (CLAUDE.md) older than their project's summary.
 #   decisions  the vault's DECISIONS.md, then each project's docs/decisions.md on GitHub
 #              (the decision lines only; never loaded at session start, read on request)
 #
@@ -27,6 +29,7 @@ VAULT_DECISIONS="$VAULT/DECISIONS.md"
 REF="origin/main"
 FETCH_TIMEOUT="${ONEVAULT_FETCH_TIMEOUT:-10}"  # seconds, fetches run in parallel
 STALE_DAYS="${ONEVAULT_STALE_DAYS:-14}"     # file feeds older than this are flagged
+PLAN_DAYS="${ONEVAULT_PLAN_DAYS:-7}"        # a "This week" in TODO.md older than this is flagged
 
 mode="digest"
 case "${1:-}" in
@@ -203,6 +206,35 @@ cell() {          # a table cell: "-" when empty, pipes escaped
   printf '%s' "${1:--}" | sed 's/|/\\|/g'
 }
 
+# ---------- the vault's own plan ----------
+
+row_date() {      # row_date PROJECT : newest date in its Active Focus row(s); "none" if no date; nothing if no row
+  [ -f "$VAULT/CLAUDE.md" ] || return 0
+  awk -v n="$1" '
+    function norm(x) { x = tolower(x); gsub(/[^a-z0-9]/, "", x); return x }
+    /^## / { af = ($0 ~ /^## Active Focus/); next }
+    af && /^\|/ && $0 !~ /^\|[-: |]+$/ {
+      split($0, c, "|"); item = norm(c[2])
+      if (item == "" || item == "item" || !index(item, norm(n))) next
+      found = 1; line = $0
+      while (match(line, /[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/)) {
+        d = substr(line, RSTART, RLENGTH); if (d > max) max = d; line = substr(line, RSTART + RLENGTH) }
+    }
+    END { if (found) print (max == "" ? "none" : max) }' "$VAULT/CLAUDE.md"
+}
+
+week_check() {    # a problem with TODO.md's "This week", or nothing
+  t="$VAULT/TODO.md"
+  [ -f "$t" ] || { echo "no TODO.md in the vault (plan the week)"; return; }
+  h=$(grep -m1 '^## This week' "$t")
+  [ -n "$h" ] || { echo "no \"This week\" section in TODO.md (plan the week)"; return; }
+  wd=$(printf '%s\n' "$h" | sed -n 's/.*\([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\).*/\1/p')
+  [ -n "$wd" ] || { echo "\"This week\" in TODO.md has no date (plan the week)"; return; }
+  wage=$(days_since "$wd") || return 0
+  [ "$wage" -gt "$PLAN_DAYS" ] && echo "\"This week\" in TODO.md is from $wd, $wage day(s) ago (plan the week)"
+  return 0
+}
+
 selected() { [ "$wanted" = "  " ] || case "$wanted" in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 # ---------- main ----------
@@ -253,6 +285,7 @@ if [ "$mode" != "check" ] && [ "$mode" != "decisions" ] && [ "$mode" != "table" 
 fi
 
 found=0
+plan=""
 while IFS="$tab" read -r name type loc flow || [ -n "${name:-}" ]; do
   case "$name" in ''|'#'*) continue ;; esac
   selected "$name" || continue
@@ -276,6 +309,15 @@ while IFS="$tab" read -r name type loc flow || [ -n "${name:-}" ]; do
 
   problems=""
   [ -n "$text" ] && problems=$(validate)
+
+  if [ -n "$text" ]; then   # is the vault's Active Focus row behind this project's summary?
+    su=$(printf '%s\n' "$text" | fm_value updated)
+    rd=$(row_date "$name")
+    if [ -n "$su" ] && [ -n "$rd" ] && [ "$rd" != none ] && [ "$su" \> "$rd" ]; then
+      plan="${plan}Active Focus row for $name is older than its summary (row's newest date $rd, summary from $su): compare them
+"
+    fi
+  fi
 
   if [ "$mode" = "table" ]; then
     v() { printf '%s\n' "$text" | fm_value "$1"; }
@@ -310,6 +352,24 @@ while IFS="$tab" read -r name type loc flow || [ -n "${name:-}" ]; do
 done < "$REGISTRY"
 
 [ "$mode" = "decisions" ] && [ -n "${nolog:-}" ] && echo "No decision log yet:$nolog"
+
+case "$mode" in full|digest|check)   # the vault's own plan; the week only when no names were given
+  [ "$wanted" = "  " ] && w=$(week_check) && [ -n "$w" ] && plan="$w
+$plan"
+  if [ "$mode" = check ]; then
+    if [ -n "$plan" ]; then printf '%s' "$plan" | sed 's/^/vault plan: STALE: /'
+    elif [ "$wanted" = "  " ]; then echo "vault plan: current"; fi
+  elif [ -n "$plan" ]; then
+    echo "## Vault plan"
+    printf '%s' "$plan" | sed 's/^/STALE: /'
+    echo "Bring the plan up to date before planning (see \"Project feeds\" in CLAUDE.md)."
+    echo
+  elif [ "$wanted" = "  " ]; then
+    echo "## Vault plan"
+    echo "current: \"This week\" is recent and no Active Focus row is older than its project's summary"
+    echo
+  fi
+;; esac
 
 if [ "$found" -eq 0 ] && ! { [ "$mode" = "decisions" ] && selected vault; }; then
   if [ "$wanted" = "  " ]; then echo "project-feeds: registry has no projects"

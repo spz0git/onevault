@@ -100,6 +100,31 @@ git -C "$HOME/Projects/web-app" reset -q --hard origin/main
 out=$(feeds check nope)
 check "unknown name"              "$out" "no project named: nope"
 
+# ---------- the vault's own plan ----------
+
+printf '# Vault\n\n## Active Focus\n\n| Item | Status |\n|------|--------|\n| Web App | Onboarding next, 2020-01-01 |\n| Data Tool | Beta due, %s |\n| Open Sim | Paused, no date yet |\n\n## Private\n' "$TODAY" > "$VAULT/CLAUDE.md"
+out=$(feeds check)
+check "plan: undated week"        "$out" 'vault plan: STALE: "This week" in TODO.md has no date (plan the week)'
+check "plan: row behind summary"  "$out" "vault plan: STALE: Active Focus row for web-app is older than its summary (row's newest date 2020-01-01, summary from $TODAY)"
+check_not "plan: row up to date"  "$out" "row for data-tool"
+check_not "plan: row without date" "$out" "row for open-sim"
+check_not "plan: no row, no flag" "$out" "row for empty"
+sed -i.bak 's/^## This week.*/## This week (from 2020-01-01)/' "$VAULT/TODO.md"
+out=$(feeds check)
+check "plan: old week"            "$out" '"This week" in TODO.md is from 2020-01-01'
+out=$(feeds full)
+check "plan: full shows it"       "$out" "## Vault plan"
+check "plan: full says what to do" "$out" "Bring the plan up to date before planning"
+out=$(feeds check web-app)
+check "plan: names filter rows"   "$out" "row for web-app"
+check_not "plan: names skip week" "$out" "This week"
+check_not "plan: not in table"    "$(feeds table)" "vault plan"
+sed -i.bak "s/^## This week.*/## This week (from $TODAY)/" "$VAULT/TODO.md"
+sed -i.bak "s/| Web App | Onboarding next, 2020-01-01 |/| Web App | Onboarding next, checked $TODAY |/" "$VAULT/CLAUDE.md"
+rm -f "$VAULT/TODO.md.bak" "$VAULT/CLAUDE.md.bak"
+check "plan: current"             "$(feeds check)" "vault plan: current"
+check "plan: full, current"       "$(feeds full)" 'current: "This week" is recent'
+
 # ---------- decisions ----------
 
 printf '%s\n' "- 2026-01-12 · data-tool, ranking · data-tool before web-app · the beta has a date · TODO.md" >> "$VAULT/DECISIONS.md"

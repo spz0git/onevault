@@ -25,7 +25,8 @@ Set it up once during the install (it asks you in step 8). Then revisit it when 
    - "One project block a week at most."
    - "The most important project keeps its slots."
    - "Each block starts from a written list, not from scratch."
-5. **Record the calls.** When the ranking changes or a project is paused, add one line to `DECISIONS.md`, so the next session doesn't reopen it.
+5. **Let the vault tell you when the plan is old.** Every session start also checks the plan itself: a "This week" older than seven days, or an Active Focus row older than its project's summary, shows as STALE until it is brought up to date.
+6. **Record the calls.** When the ranking changes or a project is paused, add one line to `DECISIONS.md`, so the next session doesn't reopen it.
 
 ## Why it works
 

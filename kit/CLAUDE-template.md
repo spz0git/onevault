@@ -49,6 +49,7 @@ Never surface, quote or summarise these unless the owner explicitly asks:
 - The format and the command are owned here: `.claude/project-feeds/summary-command.md`. To change what summaries say or how long they are, edit that file, then `/refresh all`; that pushes the new command into every repo and regenerates every summary. `/refresh <name>` or `/refresh stale` does one or the stale ones. If any summary is STALE at session start, offer to `/refresh stale` before planning.
 - Read any project's repo in the projects folder when a question needs more than its summary (code, docs, history). Don't change files there unless the owner asks (every write there asks first); `/refresh` and `/new-project` are the standing exceptions.
 - Cloud sessions: add this vault plus the project repos to read when starting the session. `.claude/hooks/cloud-repos.sh` links each one to its registry path before the feeds load; repos not selected show as "not in this session".
+- If the session start shows a **Vault plan** line marked STALE, bring the plan up to date before planning anything else: for an old or undated "This week", propose the week; for an Active Focus row older than its project's summary, compare the two and update the row with today's date, or add "checked YYYY-MM-DD" if it is still right. Ask before changing the ranking.
 - Ranking across projects happens here, in `TODO.md` and the Active Focus table above. The summaries deliberately carry no priority. How the ranking becomes the week: `docs/prioritization-and-time.md` in the OneVault repo.
 
 ## Decisions

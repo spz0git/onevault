@@ -133,6 +133,13 @@ Every summary arrives with a freshness line:
 - **MISSING** or **FORMAT PROBLEMS:** there's no summary, or it doesn't match the template.
 - Unpushed local commits and failed fetches are flagged too.
 
+### Your plan's freshness
+
+The statuses stay current by themselves; the plan you keep by hand can drift. So the same check covers the vault's own side, at every session start:
+
+- **"This week"** in `TODO.md` older than 7 days (`ONEVAULT_PLAN_DAYS`), or without a date.
+- **An Active Focus row older than its project's summary:** the project has moved on since the row was last written. Claude compares the two and updates the row, or marks it checked, before planning.
+
 Summaries kept in the vault (flow `vault`) are matched to the commit they describe. Pasted summaries (flow `file`) go stale after 14 days (`ONEVAULT_STALE_DAYS`).
 
 ## Flows
