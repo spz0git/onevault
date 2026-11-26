@@ -1,0 +1,9 @@
+# Projects the vault reads. One row per project, TAB-separated: name, type, location, flow.
+#   git:  location = local clone; the summary is read from GitHub (origin/main) at docs/PROJECT-SUMMARY.md.
+#         flow = how a summary lands: main (commit and push to main), pr (open and merge a PR), or
+#         vault (public repo: the summary lives only here, at .claude/project-feeds/<name>.md, keyed to its commit).
+#   file: location = feed file in the vault (for projects without a repo, e.g. a claude.ai project); flow = -
+# Use ~/ paths for clones so cloud sessions can find them. /new-project adds rows; /refresh <name> regenerates a summary.
+# Examples (delete the leading "# " and use real TABs):
+# my-app	git	~/Projects/my-app	main
+# my-notes	file	.claude/project-feeds/my-notes.md	-

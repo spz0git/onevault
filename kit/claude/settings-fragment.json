@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "additionalDirectories": [
+      "{{PROJECTS_DIR}}"
+    ],
+    "allow": [
+      "Bash(.claude/hooks/project-feeds.sh)",
+      "Bash(.claude/hooks/project-feeds.sh *)",
+      "Bash(.claude/hooks/run-summary.sh *)",
+      "Bash(.claude/hooks/cloud-repos.sh)"
+    ],
+    "ask": [
+      "Edit({{PROJECTS_RULE}}/**)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/cloud-repos.sh; \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/project-feeds.sh full",
+            "timeout": 90
+          }
+        ]
+      }
+    ]
+  }
+}
