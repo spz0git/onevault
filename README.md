@@ -2,6 +2,8 @@
 
 **One vault, N projects.** A second brain for everything you're building with Claude.
 
+**The full picture, with diagrams:** https://spz0git.github.io/onevault/
+
 ## What
 
 You run several projects with Claude: a few repos, a client tool, a side project, a newsletter in claude.ai. Each one has its own sessions and its own memory, and none of them knows the others exist. Neither does Claude, until you explain it all again.

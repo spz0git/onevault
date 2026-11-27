@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneVault: one vault, N projects</title>
+<meta name="description" content="OneVault: a second brain for everything you build with Claude. One vault coordinates N projects through short, one-format summaries.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: the six 4W + 2H questions as labelled sections down one column; How carries the main diagram and its parts list. Read = teal, write = amber, everywhere. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --vault: #eef2f7; --fg: #17202b; --muted: #5a6677; --line: #c6ced9;
+  --read: #0a7a73; --read-soft: #e1f2f0; --write: #b05d00; --write-soft: #fbeedd; --part: #8a5a00;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1318; --surface: #171d25; --vault: #1c2430; --fg: #e5e9ef; --muted: #98a4b4; --line: #364252;
+  --read: #4cc6bd; --read-soft: #15302e; --write: #f0a24a; --write-soft: #33260f; --part: #e8b860; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1318; --surface: #171d25; --vault: #1c2430; --fg: #e5e9ef; --muted: #98a4b4; --line: #364252;
+  --read: #4cc6bd; --read-soft: #15302e; --write: #f0a24a; --write-soft: #33260f; --part: #e8b860; color-scheme: dark }
+
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 var(--body); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: 2.6rem; line-height: 1.05; letter-spacing: -0.01em; }
+h2 { font-size: 1.45rem; line-height: 1.2; }
+h3 { font-size: 1rem; }
+p { margin: 0; max-width: 70ch; }
+code { font-family: var(--mono); font-size: 0.85em; }
+.read { color: var(--read); font-weight: 600; } .write { color: var(--write); font-weight: 600; }
+
+.lede { display: grid; gap: 14px; }
+.kicker { font: 600 12px var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede p { font-size: 1.08rem; color: var(--muted); }
+.lede p strong { color: var(--fg); font-weight: 600; }
+.qnav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.qnav a { font: 600 12px var(--mono); color: var(--fg); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; background: var(--surface); }
+.qnav a:hover, .qnav a:focus-visible { border-color: var(--read); outline: none; }
+
+section.q { display: grid; gap: 18px; scroll-margin-top: 16px; }
+.qhead { display: grid; gap: 6px; }
+.qlabel { font: 600 12px var(--mono); letter-spacing: 0.06em; color: var(--read); text-transform: uppercase; }
+.qlabel span { color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 500; }
+
+figure { margin: 0; display: grid; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; padding: 12px; }
+.card svg { display: block; width: 100%; height: auto; min-width: 860px; }
+figcaption { color: var(--muted); font-size: 0.92rem; max-width: 92ch; }
+
+/* SVG */
+.frame { fill: var(--vault); stroke: var(--line); stroke-width: 1.2; }
+.box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.hero { fill: var(--read-soft); stroke: var(--read); stroke-width: 1.4; }
+.chip { fill: var(--vault); stroke: var(--line); }
+.t { fill: var(--fg); font: 600 14px var(--display); }
+.tm { fill: var(--fg); font: 500 13px var(--mono); }
+.s { fill: var(--muted); font: 12px var(--body); }
+.sm { font-size: 11.5px; }
+.ct { fill: var(--fg); font: 500 11px var(--mono); }
+.eb { fill: var(--muted); font: 600 11px var(--body); letter-spacing: 0.08em; }
+.lr { fill: none; stroke: var(--read); stroke-width: 2.2; }
+.lw { fill: none; stroke: var(--write); stroke-width: 2.2; }
+.dash { stroke-dasharray: 6 4; }
+.lg { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.lm { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.halo { fill: none; stroke: var(--surface); stroke-width: 9; }
+.fr { fill: var(--read); } .fw { fill: var(--write); } .fg { fill: var(--muted); }
+.labr { fill: var(--read); font: 700 13px var(--display); }
+.labw { fill: var(--write); font: 700 13px var(--display); }
+.wc { fill: var(--write); }
+.xc { fill: var(--surface); stroke: var(--muted); stroke-width: 1.6; }
+.xl { stroke: var(--muted); stroke-width: 1.8; }
+.step { fill: var(--surface); stroke: var(--write); stroke-width: 1.4; }
+.agent { fill: var(--write-soft); stroke: var(--write); stroke-width: 1.4; }
+.del { fill: var(--write-soft); stroke: var(--write); stroke-width: 1.2; }
+.num { fill: var(--write); font: 700 11px var(--mono); }
+.bd { fill: var(--part); }
+.bt { fill: var(--surface); font: 700 10.5px var(--mono); }
+.you { fill: var(--surface); stroke: var(--fg); stroke-width: 1.6; }
+.bad { fill: var(--muted); font: italic 11.5px var(--body); }
+
+/* Status list (Why) */
+.gaps { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.gap { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.gap .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.gap p { font-size: 0.92rem; color: var(--muted); }
+.pill { font: 600 11px var(--mono); padding: 2px 9px; border-radius: 999px; white-space: nowrap; border: 1px solid; }
+.p-built { color: var(--read); border-color: var(--read); background: var(--read-soft); }
+.p-conv { color: var(--fg); border-color: var(--line); background: var(--vault); }
+.p-part { color: var(--write); border-color: var(--write); background: var(--write-soft); }
+
+/* Tables (Who, When, How much, parts) */
+.tbl { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th { text-align: left; font: 600 11px var(--body); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); padding: 12px 16px 8px; border-bottom: 1px solid var(--line); }
+td { padding: 10px 16px; border-top: 1px solid var(--line); vertical-align: top; }
+tr:first-child td { border-top: 0; }
+td.k { font-weight: 600; white-space: nowrap; }
+td.f { font-family: var(--mono); font-size: 0.8rem; white-space: nowrap; color: var(--muted); }
+.badge { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--part); color: var(--surface); font: 700 10.5px var(--mono); margin-right: 8px; vertical-align: 1px; }
+.group td { background: var(--vault); font: 600 11px var(--body); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); padding-block: 7px; }
+.never { color: var(--muted); }
+.foot { color: var(--muted); font-size: 0.85rem; }
+.links { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.95rem; }
+.links a { color: var(--read); font-weight: 600; text-decoration: none; }
+.links a:hover, .links a:focus-visible { text-decoration: underline; outline: none; }
+footer.end { border-top: 1px solid var(--line); padding-top: 20px; display: grid; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="lede">
+    <div class="kicker">An agentic framework · One-to-N · 4W + 2H</div>
+    <h1>OneVault</h1>
+    <p><strong>One vault, N projects: a second brain for everything you're building with Claude.</strong> Each project keeps its own repo, its own Claude sessions and its own memory. The vault holds one coordinating agent that starts every session already knowing where every project stands, brainstorms and plans with you, and keeps the ranking, the week's plan and the decisions in one place.</p>
+    <div class="links"><a href="https://github.com/spz0git/onevault">Source on GitHub</a><a href="https://github.com/spz0git/onevault/blob/main/INSTALL.md">Install guide</a><a href="https://github.com/spz0git/onevault#try-it-as-a-demo">Try the demo</a></div>
+    <nav class="qnav" aria-label="Sections">
+      <a href="#what">What</a><a href="#why">Why</a><a href="#who">Who</a><a href="#when">When</a><a href="#how">How</a><a href="#how-much">How much</a>
+    </nav>
+  </header>
+
+  <!-- WHAT -->
+  <section class="q" id="what">
+    <div class="qhead">
+      <div class="qlabel">What <span>(the subject)</span></div>
+      <h2>A single place to coordinate and manage all of your distributed projects</h2>
+    </div>
+    <p>One private vault (the One) sits above every project you run (the N): code repos, public repos, and claude.ai projects with no repo at all. The projects never change shape to fit it. Each one writes a short summary of where it stands, in one shared format, and the vault reads them all at the start of every session. When a question needs more than a summary, the vault opens that project's repo and reads its code, docs and history.</p>
+    <p>Used every day, it becomes a thinking partner across everything: brainstorm a new project, rethink an old one, decide what gets this week, and check what you decided last month and why.</p>
+  </section>
+
+  <!-- WHY -->
+  <section class="q" id="why">
+    <div class="qhead">
+      <div class="qlabel">Why <span>(the justification)</span></div>
+      <h2>Claude isolates projects well. Nothing looks across them.</h2>
+    </div>
+    <p>Each project gets its own sessions and its own memory, which is exactly right for building. However, once there are several projects, you become the only link between them: you carry the statuses in your head, you rank them, and you re-explain the context every time you switch.</p>
+    <figure>
+      <div class="card">
+        <svg viewBox="0 0 1140 300" role="img" aria-label="Without OneVault, you are linked to each isolated project and carry all the context yourself. With OneVault, you talk to one vault, and the vault reads a summary from every project.">
+          <defs>
+            <marker id="wr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fr" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <text class="eb" x="20" y="26">WITHOUT · N ISOLATED SESSIONS</text>
+          <rect class="box" x="20" y="44" width="170" height="54" rx="8"/>
+          <text class="tm" x="36" y="66">project A</text><text class="s sm" x="36" y="86">own chat, own memory</text>
+          <rect class="box" x="370" y="44" width="170" height="54" rx="8"/>
+          <text class="tm" x="386" y="66">project B</text><text class="s sm" x="386" y="86">own chat, own memory</text>
+          <rect class="box" x="20" y="226" width="170" height="54" rx="8"/>
+          <text class="tm" x="36" y="248">project C</text><text class="s sm" x="36" y="268">own chat, own memory</text>
+          <rect class="box" x="370" y="226" width="170" height="54" rx="8"/>
+          <text class="tm" x="386" y="248">project D</text><text class="s sm" x="386" y="268">own chat, own memory</text>
+          <line class="lm" x1="190" y1="90" x2="252" y2="138"/>
+          <line class="lm" x1="370" y1="90" x2="308" y2="138"/>
+          <line class="lm" x1="190" y1="234" x2="252" y2="186"/>
+          <line class="lm" x1="370" y1="234" x2="308" y2="186"/>
+          <circle class="you" cx="280" cy="162" r="34"/>
+          <text class="t" x="280" y="167" text-anchor="middle">You</text>
+          <text class="bad" x="132" y="134" text-anchor="middle">re-explain</text>
+          <text class="bad" x="428" y="134" text-anchor="middle">is this current?</text>
+          <text class="bad" x="132" y="200" text-anchor="middle">what was decided?</text>
+          <text class="bad" x="428" y="200" text-anchor="middle">which one first?</text>
+
+          <line class="lm" x1="570" y1="20" x2="570" y2="285"/>
+
+          <text class="eb" x="600" y="26">WITH ONEVAULT · ONE VAULT, N PROJECTS</text>
+          <circle class="you" cx="650" cy="162" r="34"/>
+          <text class="t" x="650" y="167" text-anchor="middle">You</text>
+          <line class="lm" x1="684" y1="162" x2="760" y2="162"/>
+          <text class="s sm" x="722" y="152" text-anchor="middle">one conversation</text>
+          <rect class="hero" x="760" y="112" width="170" height="100" rx="10"/>
+          <text class="t" x="776" y="140">The vault</text>
+          <text class="s sm" x="776" y="162">coordinating agent</text>
+          <text class="s sm" x="776" y="180">every status, ranked</text>
+          <text class="s sm" x="776" y="198">the week's plan</text>
+          <rect class="box" x="990" y="44" width="130" height="46" rx="8"/><text class="tm" x="1006" y="72">project A</text>
+          <rect class="box" x="990" y="106" width="130" height="46" rx="8"/><text class="tm" x="1006" y="134">project B</text>
+          <rect class="box" x="990" y="168" width="130" height="46" rx="8"/><text class="tm" x="1006" y="196">project C</text>
+          <rect class="box" x="990" y="230" width="130" height="46" rx="8"/><text class="tm" x="1006" y="258">project D</text>
+          <path class="lr" d="M990 67 H962 V191 H990"/>
+          <path class="lr" d="M990 129 H962"/>
+          <path class="lr" d="M990 253 H962 V191"/>
+          <path class="lr" d="M962 162 H933" marker-end="url(#wr)"/>
+          <text class="s sm" x="955" y="292" text-anchor="end">summaries, read from GitHub</text>
+        </svg>
+      </div>
+      <figcaption>The difference is one edge. Without the vault, every project connects to you and you carry the context. With it, every project connects to the vault through one summary, and you talk to the vault.</figcaption>
+    </figure>
+    <div class="gaps">
+      <div class="gap"><div class="row"><h3>Cross-project view</h3><span class="pill p-built">built</span></div><p>Every session starts with each project's stage, next step and blockers.</p></div>
+      <div class="gap"><div class="row"><h3>Up-to-date statuses</h3><span class="pill p-built">built</span></div><p>Each summary is checked against what landed on GitHub since it was written. Your own plan is checked too: an old week or a ranking row behind its project shows as STALE.</p></div>
+      <div class="gap"><div class="row"><h3>Project ranking</h3><span class="pill p-conv">convention</span></div><p>Yours to set, in the vault's Active Focus table; Claude proposes, argues and shows conflicts, you decide. Summaries never rank themselves.</p></div>
+      <div class="gap"><div class="row"><h3>Cross-project context</h3><span class="pill p-built">built</span></div><p>For the vault agent: it sees every summary and every decision, and reads any repo in depth when a question needs it. A project gets vault context only when you choose to give it.</p></div>
+      <div class="gap"><div class="row"><h3>Decision log</h3><span class="pill p-built">built</span></div><p>One line per decision in the vault, searched before a settled choice is reopened. Each project's own log is read with /decisions.</p></div>
+      <div class="gap"><div class="row"><h3>Time management</h3><span class="pill p-conv">convention</span></div><p>It follows from the ranking: the week's plan and your time rules (for all work) sit in TODO.md, and a week older than seven days is flagged. A short guide explains how, as a starting point to extend.</p></div>
+    </div>
+  </section>
+
+  <!-- WHO -->
+  <section class="q" id="who">
+    <div class="qhead">
+      <div class="qlabel">Who <span>(the owner)</span></div>
+      <h2>For one person running more projects than fit in their head</h2>
+    </div>
+    <p>Founders, fractional CTOs, consultants and solo builders: anyone with several projects moving at once and one person deciding what comes next. Inside the framework, each role owns one job and has one thing it never does.</p>
+    <div class="tbl">
+      <table>
+        <tr><th>Role</th><th>Owns</th><th>Never</th></tr>
+        <tr><td class="k">You</td><td>The ranking, the decisions, what comes next. Claude proposes; you decide</td><td class="never">Re-explains a project to start a session</td></tr>
+        <tr><td class="k">Coordinating agent</td><td>Claude in the vault: reads every summary, opens any repo when a question needs it, brainstorms and plans with you, keeps TODO.md, Active Focus and the decision log</td><td class="never">Changes a project unless you ask (every edit there asks first)</td></tr>
+        <tr><td class="k">Project agents</td><td>Claude sessions in each repo: build the project, update its summary when its state changes</td><td class="never">Read the vault</td></tr>
+        <tr><td class="k">Summary agent</td><td>A headless Claude run started by <code>/refresh</code>: rewrites one summary from GitHub's main</td><td class="never">Writes anything but that one file</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- WHEN -->
+  <section class="q" id="when">
+    <div class="qhead">
+      <div class="qlabel">When <span>(the timeline)</span></div>
+      <h2>On a rhythm, without you having to remember it</h2>
+    </div>
+    <div class="tbl">
+      <table>
+        <tr><th>When</th><th>What happens</th><th>Who</th></tr>
+        <tr><td class="k">Every session start</td><td>All summaries load with a freshness line each, fetched in parallel in a few seconds, plus a check of your own plan</td><td>Read loop</td></tr>
+        <tr><td class="k">A project's state changes</td><td>A phase done, a decision made, a new blocker: its summary is rewritten before the merge</td><td>Project agent</td></tr>
+        <tr><td class="k">A decision is made</td><td>One line in the vault's decision log, in the same conversation</td><td>Coordinating agent</td></tr>
+        <tr><td class="k">A summary goes stale</td><td><code>/refresh stale</code> rewrites only the ones that are behind</td><td>Summary agent</td></tr>
+        <tr><td class="k">Each week</td><td>You and the vault rank the projects and plan the week; after seven days the old week is flagged</td><td>You, coordinating agent</td></tr>
+        <tr><td class="k">Every 14 days</td><td>A claude.ai project's summary is flagged until you paste a fresh one</td><td>You</td></tr>
+      </table>
+    </div>
+    <p class="foot">In daily use since 2026-10-22, across nine projects. A clean install into an empty test vault passed on 2026-11-26.</p>
+  </section>
+
+  <!-- HOW -->
+  <section class="q" id="how">
+    <div class="qhead">
+      <div class="qlabel">How <span>(the method)</span></div>
+      <h2>Two loops, one contract, one rule</h2>
+    </div>
+    <p>The <span class="read">read loop</span> brings every summary into the vault at session start. The <span class="write">write loop</span> sends the vault's summary command into a project and has an agent rewrite that project's summary. The contract is the summary format, owned in one file. The rule is that no project ever reads the vault. The numbers match the parts list below.</p>
+    <figure>
+      <div class="card">
+        <svg viewBox="0 0 1140 705" role="img" aria-label="The OneVault framework. The vault holds the coordinating agent, the read loop, the cloud bridge, the registry, the summary contract, the write loop, vault copies, onboarding commands, the ranking and the decision log. Each project holds project agents and a summary on GitHub. The read loop pulls summaries in; the write loop runs a summary agent in each repo; projects never read the vault.">
+          <defs>
+            <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fr" d="M0,0 L10,5 L0,10 z"/></marker>
+            <marker id="aw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fw" d="M0,0 L10,5 L0,10 z"/></marker>
+            <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fg" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+
+          <!-- ONE -->
+          <rect class="frame" x="20" y="40" width="360" height="654" rx="12"/>
+          <text class="eb" x="40" y="66">ONE · THE VAULT (PRIVATE REPO)</text>
+
+          <rect class="hero" x="40" y="80" width="320" height="96" rx="8"/>
+          <text class="t" x="56" y="106">Coordinating agent</text>
+          <text class="s" x="56" y="128">Claude in the vault, run by CLAUDE.md.</text>
+          <text class="s" x="56" y="146">Knows every project's state at start;</text>
+          <text class="s" x="56" y="164">plans and ranks with you</text>
+          <circle class="bd" cx="340" cy="100" r="10"/><text class="bt" x="340" y="104" text-anchor="middle">1</text>
+
+          <line class="lr" x1="200" y1="196" x2="200" y2="180" marker-end="url(#ar)"/>
+          <text class="s sm" x="212" y="191">every summary + freshness</text>
+
+          <rect class="box" x="40" y="196" width="320" height="44" rx="8"/>
+          <text class="tm" x="56" y="214">project-feeds.sh</text>
+          <text class="s sm" x="56" y="231">read loop: fetch, read, check, at session start</text>
+          <circle class="bd" cx="340" cy="218" r="10"/><text class="bt" x="340" y="222" text-anchor="middle">4</text>
+
+          <rect class="box" x="40" y="250" width="320" height="44" rx="8"/>
+          <text class="tm" x="56" y="268">cloud-repos.sh</text>
+          <text class="s sm" x="56" y="285">cloud bridge: links repos in cloud sessions</text>
+          <circle class="bd" cx="340" cy="272" r="10"/><text class="bt" x="340" y="276" text-anchor="middle">11</text>
+
+          <rect class="box" x="40" y="304" width="320" height="44" rx="8"/>
+          <text class="tm" x="56" y="322">registry.tsv</text>
+          <text class="s sm" x="56" y="339">the N: each project, where, how it lands</text>
+          <circle class="bd" cx="340" cy="326" r="10"/><text class="bt" x="340" y="330" text-anchor="middle">2</text>
+
+          <rect class="box" x="40" y="358" width="320" height="44" rx="8"/>
+          <text class="tm" x="56" y="376">summary-command.md</text>
+          <text class="s sm" x="56" y="393">the contract: one summary format</text>
+          <circle class="bd" cx="340" cy="380" r="10"/><text class="bt" x="340" y="384" text-anchor="middle">3</text>
+
+          <rect class="box" x="40" y="412" width="320" height="44" rx="8"/>
+          <text class="tm" x="56" y="430">/refresh · run-summary.sh</text>
+          <text class="s sm" x="56" y="447">write loop: on demand, one project at a time</text>
+          <circle class="bd" cx="340" cy="434" r="10"/><text class="bt" x="340" y="438" text-anchor="middle">5</text>
+
+          <rect class="box" x="40" y="466" width="320" height="50" rx="8"/>
+          <text class="t" x="56" y="487">Vault copies</text>
+          <text class="s sm" x="56" y="505">summaries of public repos and claude.ai</text>
+          <circle class="bd" cx="340" cy="491" r="10"/><text class="bt" x="340" y="495" text-anchor="middle">7</text>
+
+          <rect class="box" x="40" y="526" width="320" height="44" rx="8"/>
+          <text class="tm" x="56" y="544">/new-project · /projects</text>
+          <text class="s sm" x="56" y="561">add a project · read them all mid-session</text>
+          <circle class="bd" cx="340" cy="548" r="10"/><text class="bt" x="340" y="552" text-anchor="middle">12</text>
+
+          <rect class="box" x="40" y="580" width="320" height="44" rx="8"/>
+          <text class="tm" x="56" y="598">TODO.md · Active Focus</text>
+          <text class="s sm" x="56" y="615">the ranking and the week's plan</text>
+          <circle class="bd" cx="340" cy="602" r="10"/><text class="bt" x="340" y="606" text-anchor="middle">8</text>
+
+          <rect class="box" x="40" y="634" width="320" height="44" rx="8"/>
+          <text class="tm" x="56" y="652">DECISIONS.md</text>
+          <text class="s sm" x="56" y="669">decision log: one line each, searched</text>
+          <circle class="bd" cx="340" cy="656" r="10"/><text class="bt" x="340" y="660" text-anchor="middle">14</text>
+
+          <!-- N -->
+          <text class="eb" x="720" y="56">N · YOUR PROJECTS, EACH IN ITS OWN REPO</text>
+
+          <rect class="box" x="720" y="70" width="400" height="110" rx="8"/>
+          <text class="tm" x="736" y="96">web-app</text>
+          <rect class="chip" x="1026" y="82" width="82" height="20" rx="10"/>
+          <text class="ct" x="1067" y="96" text-anchor="middle">flow: main</text>
+          <text class="s" x="736" y="122">project agents: its own Claude sessions</text>
+          <circle class="bd" cx="1098" cy="118" r="10"/><text class="bt" x="1098" y="122" text-anchor="middle">9</text>
+          <text class="s" x="736" y="146">docs/PROJECT-SUMMARY.md on GitHub main</text>
+          <circle class="bd" cx="1098" cy="142" r="10"/><text class="bt" x="1098" y="146" text-anchor="middle">10</text>
+          <text class="s sm" x="736" y="168">lands by a push to main</text>
+
+          <rect class="box" x="720" y="196" width="400" height="110" rx="8"/>
+          <text class="tm" x="736" y="222">data-tool</text>
+          <rect class="chip" x="1038" y="208" width="70" height="20" rx="10"/>
+          <text class="ct" x="1073" y="222" text-anchor="middle">flow: pr</text>
+          <text class="s" x="736" y="248">project agents: its own Claude sessions</text>
+          <text class="s" x="736" y="272">docs/PROJECT-SUMMARY.md on GitHub main</text>
+          <text class="s sm" x="736" y="294">lands by a docs PR, merged at once</text>
+
+          <rect class="box" x="720" y="322" width="400" height="110" rx="8"/>
+          <text class="tm" x="736" y="348">open-sim</text>
+          <rect class="chip" x="960" y="334" width="148" height="20" rx="10"/>
+          <text class="ct" x="1034" y="348" text-anchor="middle">public · flow: vault</text>
+          <text class="s" x="736" y="374">public repo: no summary committed there</text>
+          <text class="s" x="736" y="398">its summary lives in the vault, tied to a commit</text>
+          <text class="s sm" x="736" y="420">freshness counts what landed after that commit</text>
+
+          <rect class="box" x="720" y="448" width="400" height="82" rx="8"/>
+          <text class="t" x="736" y="474">Writing project</text>
+          <rect class="chip" x="952" y="460" width="156" height="20" rx="10"/>
+          <text class="ct" x="1030" y="474" text-anchor="middle">claude.ai · file feed</text>
+          <text class="s" x="736" y="498">no repo: its own Claude writes the summary</text>
+          <text class="s sm" x="736" y="518">flagged stale after 14 days</text>
+
+          <!-- Write loop (amber) -->
+          <path class="lw" d="M360 434 H640 V140"/>
+          <path class="lw" d="M640 140 H717" marker-end="url(#aw)"/>
+          <path class="lw" d="M640 266 H717" marker-end="url(#aw)"/>
+          <path class="lw" d="M640 392 H717" marker-end="url(#aw)"/>
+          <circle class="fw" cx="640" cy="266" r="3.5"/>
+          <circle class="fw" cx="640" cy="392" r="3.5"/>
+          <path class="lw dash" d="M720 422 H690 V488 H363" marker-end="url(#aw)"/>
+
+          <rect class="agent" x="408" y="418" width="160" height="32" rx="16"/>
+          <circle class="bd" cx="426" cy="434" r="10"/><text class="bt" x="426" y="438" text-anchor="middle">6</text>
+          <text class="t" x="444" y="439">summary agent</text>
+
+          <!-- Read loop (teal) -->
+          <path class="halo" d="M628 226 H652"/>
+          <path class="halo" d="M628 352 H652"/>
+          <path class="lr" d="M720 100 H580"/>
+          <path class="lr" d="M720 226 H580"/>
+          <path class="lr" d="M720 352 H580"/>
+          <path class="lr" d="M580 100 V352"/>
+          <path class="lr" d="M580 218 H363" marker-end="url(#ar)"/>
+          <circle class="fr" cx="580" cy="218" r="3.5"/>
+
+          <!-- claude.ai paste -->
+          <path class="lg" d="M720 508 H363" marker-end="url(#ag)"/>
+
+          <!-- The rule -->
+          <path class="lg" d="M716 600 H384" marker-end="url(#ag)"/>
+          <circle class="xc" cx="560" cy="600" r="10"/>
+          <line class="xl" x1="554" y1="594" x2="566" y2="606"/>
+          <line class="xl" x1="566" y1="594" x2="554" y2="606"/>
+          <text class="s sm" x="728" y="604">any project</text>
+          <circle class="bd" cx="402" cy="582" r="10"/><text class="bt" x="402" y="586" text-anchor="middle">13</text>
+          <text class="s sm" x="420" y="586">never reads the vault</text>
+
+          <!-- Loop labels -->
+          <text class="labr" x="392" y="206">Read loop</text>
+          <text class="s sm" x="392" y="238">every session start, from GitHub</text>
+          <text class="labw" x="392" y="408">Write loop · /refresh</text>
+          <text class="s sm" x="392" y="468">claude -p in a worktree of main</text>
+          <text class="s sm wc" x="392" y="482">copied back from a public repo</text>
+          <text class="s sm" x="392" y="524">pasted by you</text>
+        </svg>
+      </div>
+      <figcaption><span class="read">Teal</span> is the read loop: one hook fetches each repo and reads its summary from GitHub's main, not from your disk, so the vault sees only what actually landed. <span class="write">Amber</span> is the write loop: <code>/refresh</code> sends the contract into a repo, a summary agent writes the summary there, and it lands the way that project lands work. Public repos and claude.ai projects keep their summaries in the vault. Example projects are fictional.</figcaption>
+    </figure>
+
+    <div class="tbl">
+      <table>
+        <tr><th>Part</th><th>Where it lives</th><th>What it does</th></tr>
+        <tr class="group"><td colspan="3">One · the vault</td></tr>
+        <tr><td class="k"><span class="badge">1</span>Coordinating agent</td><td class="f">CLAUDE.md</td><td>Claude in the vault. Its operating manual sets the conventions, the private folders and the working style</td></tr>
+        <tr><td class="k"><span class="badge">2</span>Registry</td><td class="f">registry.tsv</td><td>The N: each project's name, where it lives and how its summary lands (main, pr, vault or file)</td></tr>
+        <tr><td class="k"><span class="badge">3</span>Contract</td><td class="f">summary-command.md</td><td>The one summary format: nine frontmatter keys, four headings, 250–450 words. Change it here and <code>/refresh all</code> updates every repo</td></tr>
+        <tr><td class="k"><span class="badge">4</span>Read loop</td><td class="f">project-feeds.sh</td><td>At session start: fetches every repo in parallel, reads each summary from main, checks freshness and format, and checks your plan (an old week, a ranking row behind its project)</td></tr>
+        <tr><td class="k"><span class="badge">5</span>Write loop</td><td class="f">/refresh · run-summary.sh</td><td>Rewrites one project's summary, or all of them, or only the stale ones</td></tr>
+        <tr><td class="k"><span class="badge">6</span>Summary agent</td><td class="f">claude -p</td><td>Runs in a temporary worktree of main; reads the whole repo, may write one file; checked against the contract. For a public repo the contract goes in as the prompt, so no command file appears there</td></tr>
+        <tr><td class="k"><span class="badge">7</span>Vault copies</td><td class="f">project-feeds/&lt;name&gt;.md</td><td>Summaries that stay out of their project: public repos (tied to a commit) and claude.ai projects (pasted)</td></tr>
+        <tr><td class="k"><span class="badge">8</span>Ranking and plan</td><td class="f">TODO.md · CLAUDE.md</td><td>Where the projects compete: an Active Focus table and the week's plan. You set the ranking; only the vault holds it</td></tr>
+        <tr><td class="k"><span class="badge">11</span>Cloud bridge</td><td class="f">cloud-repos.sh</td><td>In a cloud session, links each selected repo where the scripts expect it, and names the ones not selected</td></tr>
+        <tr><td class="k"><span class="badge">12</span>Onboarding and review</td><td class="f">/new-project · /projects</td><td>Creates a repo with its starting files and first summary; reads all summaries mid-session, or shows them as one table (<code>/projects table</code>)</td></tr>
+        <tr><td class="k"><span class="badge">14</span>Decision log</td><td class="f">DECISIONS.md · /decisions</td><td>One line per decision: date, tags, decision, why, where. Searched, never loaded. /decisions also reads each project's docs/decisions.md</td></tr>
+        <tr class="group"><td colspan="3">N · each project</td></tr>
+        <tr><td class="k"><span class="badge">9</span>Project agents</td><td class="f">the repo's CLAUDE.md</td><td>The project's own Claude sessions. One rule in its CLAUDE.md: update the summary when the project's state changes</td></tr>
+        <tr><td class="k"><span class="badge">10</span>Project summary</td><td class="f">docs/PROJECT-SUMMARY.md</td><td>The project's status, on GitHub's main: what it is, status, scope, the next big items</td></tr>
+        <tr class="group"><td colspan="3">The rule</td></tr>
+        <tr><td class="k"><span class="badge">13</span>One way only</td><td class="f">every project</td><td>Projects never read the vault. They copy material from it by hand, so your private notes stay private</td></tr>
+      </table>
+    </div>
+
+    <figure>
+      <div class="card">
+        <svg viewBox="0 0 1130 240" role="img" aria-label="One write loop run for one project: fetch main, make a temporary worktree, copy the contract in, run the summary agent, check the template, then land the summary by the project's flow.">
+          <defs>
+            <marker id="aw2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fw" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="step" x="20" y="20" width="200" height="86" rx="8"/>
+          <text class="num" x="34" y="38">1</text>
+          <text class="t" x="120" y="54" text-anchor="middle">Fetch main</text>
+          <text class="s" x="120" y="76" text-anchor="middle">from GitHub</text>
+          <rect class="step" x="240" y="20" width="200" height="86" rx="8"/>
+          <text class="num" x="254" y="38">2</text>
+          <text class="t" x="340" y="54" text-anchor="middle">Temporary worktree</text>
+          <text class="s" x="340" y="76" text-anchor="middle">on origin/main; your own</text>
+          <text class="s" x="340" y="92" text-anchor="middle">checkout is never touched</text>
+          <rect class="step" x="460" y="20" width="200" height="86" rx="8"/>
+          <text class="num" x="474" y="38">3</text>
+          <text class="t" x="560" y="54" text-anchor="middle">Copy the contract in</text>
+          <text class="s" x="560" y="76" text-anchor="middle">the vault's /summary command</text>
+          <text class="s" x="560" y="92" text-anchor="middle">(public repo: as the prompt)</text>
+          <rect class="agent" x="680" y="20" width="200" height="86" rx="8"/>
+          <text class="num" x="694" y="38">4</text>
+          <text class="t" x="780" y="54" text-anchor="middle">Summary agent</text>
+          <text class="s" x="780" y="76" text-anchor="middle">reads the whole repo,</text>
+          <text class="s" x="780" y="92" text-anchor="middle">may write one file</text>
+          <rect class="step" x="900" y="20" width="200" height="86" rx="8"/>
+          <text class="num" x="914" y="38">5</text>
+          <text class="t" x="1000" y="54" text-anchor="middle">Contract check</text>
+          <text class="s" x="1000" y="76" text-anchor="middle">format, keys and</text>
+          <text class="s" x="1000" y="92" text-anchor="middle">the four headings</text>
+          <line class="lw" x1="220" y1="63" x2="237" y2="63" marker-end="url(#aw2)"/>
+          <line class="lw" x1="440" y1="63" x2="457" y2="63" marker-end="url(#aw2)"/>
+          <line class="lw" x1="660" y1="63" x2="677" y2="63" marker-end="url(#aw2)"/>
+          <line class="lw" x1="880" y1="63" x2="897" y2="63" marker-end="url(#aw2)"/>
+          <path class="lw" d="M1000 106 V138 H470"/>
+          <path class="lw" d="M470 138 V165" marker-end="url(#aw2)"/>
+          <path class="lw" d="M740 138 V165" marker-end="url(#aw2)"/>
+          <path class="lw" d="M1000 138 V165" marker-end="url(#aw2)"/>
+          <text class="eb" x="20" y="190">THEN, BY THE</text>
+          <text class="eb" x="20" y="207">PROJECT'S FLOW</text>
+          <rect class="del" x="345" y="168" width="250" height="58" rx="8"/>
+          <text class="tm" x="470" y="191" text-anchor="middle">main</text>
+          <text class="s" x="470" y="212" text-anchor="middle">commit and push to main</text>
+          <rect class="del" x="615" y="168" width="250" height="58" rx="8"/>
+          <text class="tm" x="740" y="191" text-anchor="middle">pr</text>
+          <text class="s" x="740" y="212" text-anchor="middle">open a docs PR and merge it</text>
+          <rect class="del" x="875" y="168" width="250" height="58" rx="8"/>
+          <text class="tm" x="1000" y="191" text-anchor="middle">vault</text>
+          <text class="s" x="1000" y="212" text-anchor="middle">copy back; commit nothing there</text>
+        </svg>
+      </div>
+      <figcaption>One run of the write loop (5), for one project. The summary agent (6) never touches your own checkout and can't write outside the summary file.</figcaption>
+    </figure>
+  </section>
+
+  <!-- HOW MUCH -->
+  <section class="q" id="how-much">
+    <div class="qhead">
+      <div class="qlabel">How much <span>(the cost)</span></div>
+      <h2>Plain tools, a small context bill, nothing to host</h2>
+    </div>
+    <div class="tbl">
+      <table>
+        <tr><th>Cost</th><th>What it takes</th></tr>
+        <tr><td class="k">Install</td><td>Clone the repo, open Claude Code in it and say "Install OneVault": a guided setup, step by step, even with no vault yet</td></tr>
+        <tr><td class="k">Tools</td><td>Claude Code, git, the GitHub CLI and bash. No server, no database, no service to run</td></tr>
+        <tr><td class="k">Every session start</td><td>For nine projects, about 30 KB of summaries (roughly 7,500 tokens) and a few seconds of parallel fetches</td></tr>
+        <tr><td class="k">Each refresh</td><td>One headless Claude run per project, on your own Claude plan. <code>/refresh stale</code> runs only the ones that are behind</td></tr>
+        <tr><td class="k">Upkeep</td><td>Act on a STALE line, for a project or for your own plan. Change the format in one file when the summaries stop serving you</td></tr>
+        <tr><td class="k">Limits</td><td>Repos with a <code>main</code> branch on a git remote (GitHub for pull-request projects). A required check on main blocks the instant docs-PR merge, and the run says so. Claude Projects threads skip hooks, so the summaries don't load there</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <footer class="end">
+    <div class="links"><a href="https://github.com/spz0git/onevault">Source on GitHub</a><a href="https://github.com/spz0git/onevault/blob/main/INSTALL.md">Install guide</a><a href="https://github.com/spz0git/onevault/blob/main/docs/prioritization-and-time.md">Prioritization and time</a></div>
+    <p class="foot">OneVault is open source under the MIT licence. Example projects on this page are fictional.</p>
+  </footer>
+</div>
+</body>
+</html>
