@@ -9,6 +9,8 @@
 #   table   one Markdown table, a row per project from its frontmatter (status, not ranking)
 #   full, digest and check also check the vault's own plan: a "This week" in TODO.md older than
 #   ONEVAULT_PLAN_DAYS (7), and Active Focus rows (CLAUDE.md) older than their project's summary.
+#   They also check that claude-ai-instructions.md has the same template as the summary command
+#   (format, fields, headings): claude.ai projects can't be refreshed, so their copy drifts silently.
 #   decisions  the vault's DECISIONS.md, then each project's docs/decisions.md on GitHub
 #              (the decision lines only; never loaded at session start, read on request)
 #
@@ -65,8 +67,8 @@ with_timeout() {  # with_timeout SECS cmd ... ; returns 124 on timeout
   wait "$pid"
 }
 
-template() {      # the markdown template inside the summary command's ```markdown fence
-  awk '/^```markdown/ { p = 1; next } p && /^```/ { exit } p { print }' "$COMMAND" 2>/dev/null
+template() {      # template [FILE]: the markdown template inside FILE's ```markdown fence (default: the summary command)
+  awk '/^```markdown/ { p = 1; next } p && /^```/ { exit } p { print }' "${1:-$COMMAND}" 2>/dev/null
 }
 
 frontmatter() {   # print the frontmatter block, delimiters included
@@ -98,6 +100,25 @@ TEMPLATE=$(template)
 REQ_KEYS=$(printf '%s\n' "$TEMPLATE" | fm_keys)
 REQ_HEADINGS=$(printf '%s\n' "$TEMPLATE" | grep '^## ')
 FORMAT=$(printf '%s\n' "$TEMPLATE" | fm_value format)
+INSTRUCTIONS="$FEEDS/claude-ai-instructions.md"
+
+instructions_drift() {  # how the claude.ai copy of the template differs from the contract, or nothing
+  [ -f "$INSTRUCTIONS" ] && [ -n "$TEMPLATE" ] || return 0
+  other=$(template "$INSTRUCTIONS")
+  d=""
+  f=$(printf '%s\n' "$other" | fm_value format)
+  [ "$f" = "$FORMAT" ] || d="$d format:${f:-none}(expected $FORMAT)"
+  keys=$(printf '%s\n' "$other" | fm_keys)
+  heads=$(printf '%s\n' "$other" | grep '^## ')
+  for k in $REQ_KEYS; do printf '%s\n' "$keys" | grep -qxF "$k" || d="$d missing:$k"; done
+  for k in $keys; do printf '%s\n' "$REQ_KEYS" | grep -qxF "$k" || d="$d extra:$k"; done
+  [ "$heads" = "$REQ_HEADINGS" ] || d="$d headings differ"
+  printf '%s' "${d# }"
+}
+
+file_projects() {  # the registry's file feeds (claude.ai projects and others without a repo), comma-separated
+  awk -F'\t' '$1 !~ /^#/ && $2 == "file" { printf "%s%s", (n++ ? ", " : ""), $1 }' "$REGISTRY"
+}
 
 validate() {      # format problems for the summary in $text, or nothing
   [ -n "$TEMPLATE" ] || { printf 'no template found in %s' "$COMMAND"; return; }
@@ -368,6 +389,22 @@ $plan"
     echo "## Vault plan"
     echo "current: \"This week\" is recent and no Active Focus row is older than its project's summary"
     echo
+  fi
+;; esac
+
+case "$mode" in full|digest|check)   # the claude.ai copy of the template; only when no names were given
+  if [ "$wanted" = "  " ] && [ -f "$INSTRUCTIONS" ]; then
+    drift=$(instructions_drift)
+    fp=$(file_projects)
+    if [ -n "$drift" ]; then
+      where="any claude.ai project you add"
+      [ -n "$fp" ] && where="these projects: $fp"
+      msg="OUT OF DATE: $drift. Update .claude/project-feeds/claude-ai-instructions.md to match summary-command.md, then paste it into $where."
+      if [ "$mode" = check ]; then echo "claude.ai template: $msg"
+      else echo "## claude.ai template"; echo "$msg"; echo; fi
+    elif [ "$mode" = check ]; then
+      echo "claude.ai template: current (matches summary-command.md)"
+    fi
   fi
 ;; esac
 

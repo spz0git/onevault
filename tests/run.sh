@@ -125,6 +125,25 @@ rm -f "$VAULT/TODO.md.bak" "$VAULT/CLAUDE.md.bak"
 check "plan: current"             "$(feeds check)" "vault plan: current"
 check "plan: full, current"       "$(feeds full)" 'current: "This week" is recent'
 
+# ---------- the claude.ai copy of the template ----------
+
+C="$VAULT/.claude/project-feeds/summary-command.md"
+cp "$C" "$T/command.bak"
+check "template: kit copies match" "$(feeds check)" "claude.ai template: current"
+check_not "template: quiet when current" "$(feeds full)" "## claude.ai template"
+sed -i.bak -e 's/^format: 2/format: 3/' -e 's/^blocked_on: .*/blocked_by: <one line>/' "$C"
+out=$(feeds check)
+check "template: format drift"    "$out" "claude.ai template: OUT OF DATE: format:2(expected 3)"
+check "template: missing field"   "$out" "missing:blocked_by"
+check "template: extra field"     "$out" "extra:blocked_on"
+check "template: names projects"  "$out" "paste it into these projects: writing, old-notes."
+check "template: full shows it"   "$(feeds full)" "## claude.ai template"
+check_not "template: names skip it" "$(feeds check web-app)" "claude.ai template"
+sed -i.bak 's/^## Status$/## Where it stands/' "$C"
+check "template: headings"        "$(feeds check)" "headings differ"
+cp "$T/command.bak" "$C"; rm -f "$C.bak"
+check "template: current again"   "$(feeds check)" "claude.ai template: current"
+
 # ---------- decisions ----------
 
 printf '%s\n' "- 2026-01-12 · data-tool, ranking · data-tool before web-app · the beta has a date · TODO.md" >> "$VAULT/DECISIONS.md"

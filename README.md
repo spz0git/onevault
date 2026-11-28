@@ -124,7 +124,7 @@ Each project has one short Markdown file, `docs/PROJECT-SUMMARY.md` in its own r
 - **The format version:** the header starts with `format: 2`, the version of the template. When the template changes, the number goes up, and any summary still on the old version is flagged until it's refreshed.
 - **No priority:** a project can't rank itself against the others, so the summaries carry no priority field and the ranking happens in the vault.
 
-The template and the `/summary` command live in the vault, in `.claude/project-feeds/summary-command.md`. To change what summaries say, edit that file and run `/refresh all`. Every project gets the new command and a new summary.
+The template and the `/summary` command live in the vault, in `.claude/project-feeds/summary-command.md`. To change what summaries say, edit that file and run `/refresh all`. Every project gets the new command and a new summary. Projects without a repo can't be refreshed: `claude-ai-instructions.md` holds their copy of the template, and the session start flags it when its fields or headings no longer match, naming the projects to paste it into again.
 
 ### Freshness
 
