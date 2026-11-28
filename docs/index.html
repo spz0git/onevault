@@ -78,7 +78,7 @@ figcaption { color: var(--muted); font-size: 0.92rem; max-width: 92ch; }
 .xl { stroke: var(--muted); stroke-width: 1.8; }
 .step { fill: var(--surface); stroke: var(--write); stroke-width: 1.4; }
 .agent { fill: var(--write-soft); stroke: var(--write); stroke-width: 1.4; }
-.del { fill: var(--write-soft); stroke: var(--write); stroke-width: 1.2; }
+.del { fill: var(--surface); stroke: var(--write); stroke-width: 1.2; }
 .num { fill: var(--write); font: 700 11px var(--mono); }
 .bd { fill: var(--part); }
 .bt { fill: var(--surface); font: 700 10.5px var(--mono); }
@@ -195,12 +195,12 @@ footer.end { border-top: 1px solid var(--line); padding-top: 20px; display: grid
       <figcaption>The difference is one edge. Without the vault, every project connects to you and you carry the context. With it, every project connects to the vault through one summary, and you talk to the vault.</figcaption>
     </figure>
     <div class="gaps">
-      <div class="gap"><div class="row"><h3>Cross-project view</h3><span class="pill p-built">built</span></div><p>Every session starts with each project's stage, next step and blockers.</p></div>
-      <div class="gap"><div class="row"><h3>Up-to-date statuses</h3><span class="pill p-built">built</span></div><p>Each summary is checked against what landed on GitHub since it was written. Your own plan is checked too: an old week or a ranking row behind its project shows as STALE.</p></div>
-      <div class="gap"><div class="row"><h3>Project ranking</h3><span class="pill p-conv">convention</span></div><p>Yours to set, in the vault's Active Focus table; Claude proposes, argues and shows conflicts, you decide. Summaries never rank themselves.</p></div>
-      <div class="gap"><div class="row"><h3>Cross-project context</h3><span class="pill p-built">built</span></div><p>For the vault agent: it sees every summary and every decision, and reads any repo in depth when a question needs it. A project gets vault context only when you choose to give it.</p></div>
-      <div class="gap"><div class="row"><h3>Decision log</h3><span class="pill p-built">built</span></div><p>One line per decision in the vault, searched before a settled choice is reopened. Each project's own log is read with /decisions.</p></div>
-      <div class="gap"><div class="row"><h3>Time management</h3><span class="pill p-conv">convention</span></div><p>It follows from the ranking: the week's plan and your time rules (for all work) sit in TODO.md, and a week older than seven days is flagged. A short guide explains how, as a starting point to extend.</p></div>
+      <div class="gap"><div class="row"><h3>Cross-project view</h3><span class="pill p-built">built-in</span></div><p>Every session starts with each project's stage, next step and blockers.</p></div>
+      <div class="gap"><div class="row"><h3>Up-to-date statuses</h3><span class="pill p-built">built-in</span></div><p>Each summary is checked against what landed on GitHub since it was written. Your own plan is checked too: an old week or a ranking row behind its project shows as STALE.</p></div>
+      <div class="gap"><div class="row"><h3>Project ranking</h3><span class="pill p-conv">adjustable</span></div><p>Yours to set, in the vault's Active Focus table; Claude proposes, argues and shows conflicts, you decide. Summaries never rank themselves.</p></div>
+      <div class="gap"><div class="row"><h3>Cross-project context</h3><span class="pill p-built">built-in</span></div><p>For the vault agent: it sees every summary and every decision, and reads any repo in depth when a question needs it. A project gets vault context only when you choose to give it.</p></div>
+      <div class="gap"><div class="row"><h3>Decision log</h3><span class="pill p-built">built-in</span></div><p>One line per decision in the vault, searched before a settled choice is reopened. Each project's own log is read with /decisions.</p></div>
+      <div class="gap"><div class="row"><h3>Time management</h3><span class="pill p-conv">adjustable</span></div><p>It follows from the ranking: the week's plan and your time rules (for all work) sit in TODO.md, and a week older than seven days is flagged. A short guide explains how, as a starting point to extend.</p></div>
     </div>
   </section>
 
@@ -210,7 +210,7 @@ footer.end { border-top: 1px solid var(--line); padding-top: 20px; display: grid
       <div class="qlabel">Who <span>(the owner)</span></div>
       <h2>For one person running more projects than fit in their head</h2>
     </div>
-    <p>Founders, fractional CTOs, consultants and solo builders: anyone with several projects moving at once and one person deciding what comes next. Inside the framework, each role owns one job and has one thing it never does.</p>
+    <p>Founders, Managers, Individual Contributors, Consultants, Solo Builders: anyone with several projects moving at once and one person deciding what comes next. Inside the framework, each role owns one job and has one thing it never does.</p>
     <div class="tbl">
       <table>
         <tr><th>Role</th><th>Owns</th><th>Never</th></tr>
@@ -239,7 +239,6 @@ footer.end { border-top: 1px solid var(--line); padding-top: 20px; display: grid
         <tr><td class="k">Every 14 days</td><td>A claude.ai project's summary is flagged until you paste a fresh one</td><td>You</td></tr>
       </table>
     </div>
-    <p class="foot">In daily use since 2026-10-22, across nine projects. A clean install into an empty test vault passed on 2026-11-26.</p>
   </section>
 
   <!-- HOW -->
@@ -474,7 +473,7 @@ footer.end { border-top: 1px solid var(--line); padding-top: 20px; display: grid
           <text class="s" x="1000" y="212" text-anchor="middle">copy back; commit nothing there</text>
         </svg>
       </div>
-      <figcaption>One run of the write loop (5), for one project. The summary agent (6) never touches your own checkout and can't write outside the summary file.</figcaption>
+      <figcaption>One run of the write loop, for one project. The summary agent never touches your own checkout and can't write outside the summary file. The shaded step is the only one Claude does; the script does the rest.</figcaption>
     </figure>
   </section>
 
