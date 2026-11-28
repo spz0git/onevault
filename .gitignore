@@ -1,2 +1,5 @@
 .DS_Store
 .venv/
+docs/animation/voice/
+docs/animation/media/
+__pycache__/
